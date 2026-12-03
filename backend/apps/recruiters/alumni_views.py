@@ -29,6 +29,7 @@ class CompanyVerifiedAlumniListView(generics.ListAPIView):
                 employment_status=CompanyAlumniEmployment.EmploymentStatus.CURRENT,
                 verification_status=CompanyAlumniEmployment.VerificationStatus.VERIFIED,
                 alumni__verification_status=AlumniProfile.VerificationStatus.VERIFIED,
+                alumni__user__is_active=True,
             )
             .select_related("alumni", "alumni__user", "company")
             .order_by("alumni__user__last_name", "alumni__user__first_name", "id")

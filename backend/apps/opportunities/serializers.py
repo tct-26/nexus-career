@@ -6,6 +6,10 @@ from apps.recruiters.alumni_serializers import OpportunityCompanyAlumniSerialize
 
 from .models import Opportunity
 
+from drf_spectacular.utils import extend_schema_field
+
+from apps.accounts.models import User
+
 
 class OpportunitySerializer(serializers.ModelSerializer):
     verified_company_alumni = serializers.SerializerMethodField()
@@ -28,11 +32,30 @@ class OpportunitySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+    @extend_schema_field(OpportunityCompanyAlumniSerializer(many=True))
     def get_verified_company_alumni(self, obj):
+        request = self.context.get("request")
+
+        if (
+            request is None
+            or not request.user.is_authenticated
+            or request.user.role != User.Role.STUDENT
+        ):
+            return []
+
         if obj.company.verification_status != Company.VerificationStatus.VERIFIED:
             return []
-        employments = getattr(obj.company, "verified_alumni_employments", [])
-        return OpportunityCompanyAlumniSerializer(employments, many=True).data
+
+        employments = getattr(
+            obj.company,
+            "verified_alumni_employments",
+            []
+        )
+
+        return OpportunityCompanyAlumniSerializer(
+            employments,
+            many=True
+        ).data
 
 
 class RecruiterOpportunitySerializer(serializers.ModelSerializer):

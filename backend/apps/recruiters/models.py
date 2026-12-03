@@ -174,7 +174,13 @@ class CompanyAlumniEmployment(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["company", "alumni", "start_date"],
+                nulls_distinct=False,
                 name="uniq_company_alumni_start",
+            ),
+            models.UniqueConstraint(
+                fields=["company", "alumni"],
+                condition=models.Q(employment_status="CURRENT"),
+                name="uniq_current_company_alumni",
             ),
             models.CheckConstraint(
                 condition=(

@@ -1,5 +1,14 @@
-import type { Opportunity, OpportunityQuery, PaginatedResponse } from "../../types";
-import { authenticatedRequest } from "../../services/auth";
+import type {
+  Opportunity,
+  OpportunityQuery,
+  PaginatedResponse,
+  VerifiedCompanyAlumni,
+} from "../../types";
+import {
+  authenticatedRequest,
+  getAccessToken,
+  ApiError,
+} from "../../services/auth";
 import type { EligibilityResult } from "../../services/student";
 
 const API_BASE_URL = (
@@ -11,6 +20,7 @@ interface ApiOpportunity {
   title: string;
   description: string;
   company_name: string;
+  verified_company_alumni?: VerifiedCompanyAlumni[];
   created_by_username: string;
   opportunity_type: "JOB" | "INTERNSHIP";
   required_skills: string[];
@@ -77,6 +87,7 @@ function mapOpportunity(record: ApiOpportunity): Opportunity {
     id: String(record.id),
     title: record.title,
     company: record.company_name,
+    verifiedCompanyAlumni: record.verified_company_alumni ?? [],
     location: record.location,
     type: record.opportunity_type === "INTERNSHIP" ? "Internship" : "Job",
     mode,
@@ -163,21 +174,42 @@ export async function getOpportunities(
   };
 }
 
-export async function getOpportunityById(id: string): Promise<Opportunity | null> {
+export async function getOpportunityById(
+  id: string
+): Promise<Opportunity | null> {
+  const path = "/opportunities/" + encodeURIComponent(id) + "/";
+
+  if (getAccessToken()) {
+    try {
+      const data = await authenticatedRequest<ApiOpportunity>(path);
+      return mapOpportunity(data);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   let response: Response;
+
   try {
-    response = await fetch(
-      API_BASE_URL + "/opportunities/" + encodeURIComponent(id) + "/",
-      { headers: { Accept: "application/json" } },
-    );
+    response = await fetch(API_BASE_URL + path, {
+      headers: { Accept: "application/json" },
+    });
   } catch {
     throw new Error("Cannot connect to the Nexus Career backend.");
   }
 
   if (response.status === 404) return null;
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error("Failed to load this opportunity.");
-  return mapOpportunity(data as ApiOpportunity);
+
+  if (!response.ok) {
+    throw new Error("Failed to load this opportunity.");
+  }
+
+  const data = (await response.json()) as ApiOpportunity;
+
+  return mapOpportunity(data);
 }
 
 export async function getOpportunityEligibility(id: string): Promise<EligibilityResult> {
