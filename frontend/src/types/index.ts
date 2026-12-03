@@ -1,7 +1,15 @@
+export interface VerifiedCompanyAlumni {
+  alumni_profile_id: number;
+  full_name: string;
+  designation: string;
+  graduation_year: number;
+}
+
 export interface Opportunity {
   id: string;
   title: string;
   company: string;
+  verifiedCompanyAlumni?: VerifiedCompanyAlumni[];
   location: string;
   type: string;
   mode: "On-site" | "Remote" | "Hybrid";

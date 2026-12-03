@@ -35,7 +35,10 @@ export default function OpportunityDetailsPage() {
   const [applying, setApplying] = useState(false);
   const [applicationError, setApplicationError] = useState("");
 
-  const requestKey = id + "::" + reloadKey;
+  const requestKey =
+    id + "::" + reloadKey + "::" +
+    String(user?.id ?? "guest") + "::" +
+    String(user?.role ?? "guest");
   const loading = detailRequest.key !== requestKey;
   const item = loading ? null : detailRequest.item;
   const error = !loading && detailRequest.error;
@@ -242,6 +245,38 @@ export default function OpportunityDetailsPage() {
           )}
 
           {applicationError && <div className="notice no" role="alert">{applicationError}</div>}
+          {isStudent && (
+            <section className="card">
+              <h3>Verified alumni at {item.company}</h3>
+
+              {(item.verifiedCompanyAlumni ?? []).length > 0 ? (
+                <div>
+                  {(item.verifiedCompanyAlumni ?? []).map((alumni) => (
+                    <article
+                      className="card"
+                      key={alumni.alumni_profile_id}
+                    >
+                      <strong>{alumni.full_name}</strong>
+
+                      <p>{alumni.designation}</p>
+
+                      <p className="muted">
+                        Class of {alumni.graduation_year}
+                      </p>
+
+                      <span className="badge">
+                        Verified
+                      </span>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted">
+                  No verified current alumni found at this company.
+                </p>
+              )}
+            </section>
+          )}
           <h3>About this opportunity</h3>
           <p className="opportunity-description">
             {item.description}
